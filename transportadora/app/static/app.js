@@ -11,6 +11,21 @@ const btnAtualizar = document.getElementById("btnAtualizar");
 const ultimaAtualizacao = document.getElementById("ultimaAtualizacao");
 
 let intervaloPolling = null;
+let requisicaoEmAndamento = false;
+let timeoutSucesso = null;
+let codigoEntregaModal = null;
+let promisePolling = null;
+
+function limparMensagens() {
+  msgSucesso.textContent = "";
+  msgSucesso.classList.add("d-none");
+  msgErro.textContent = "";
+  msgErro.classList.add("d-none");
+  if (timeoutSucesso) {
+    clearTimeout(timeoutSucesso);
+    timeoutSucesso = null;
+  }
+}
 
 function mostrarErro(elemento, texto) {
   elemento.textContent = texto;
@@ -22,9 +37,10 @@ function esconderErro(elemento) {
 }
 
 function mostrarSucesso(texto) {
+  limparMensagens();
   msgSucesso.textContent = texto;
   msgSucesso.classList.remove("d-none");
-  setTimeout(() => esconderErro(msgSucesso), 3000);
+  timeoutSucesso = setTimeout(() => esconderErro(msgSucesso), 3000);
 }
 
 function estaLogado() {
@@ -111,6 +127,7 @@ function seloParaStatus(status) {
 async function carregarRemessas() {
   const resposta = await requisicaoAutenticada("remessas");
   if (resposta.status === 401) {
+    pararPolling();
     sessionStorage.removeItem(TOKEN_KEY);
     mostrarTelaLogin();
     return;
@@ -155,85 +172,186 @@ async function carregarRemessas() {
     `;
     tbody.appendChild(linha);
   }
+}
 
-  document.querySelectorAll(".btn-avancar").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const codigo = btn.dataset.codigo;
-      const novoStatus = btn.dataset.status;
-      try {
-        const resp = await requisicaoAutenticada(`remessas/${codigo}/status`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: novoStatus }),
-        });
-        if (resp.status === 401) {
-          sessionStorage.removeItem(TOKEN_KEY);
-          mostrarTelaLogin();
-          return;
-        }
-        if (!resp.ok) {
-          const erro = await resp.json();
-          mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao avançar status"}`);
-          await carregarRemessas();
-          await carregarLogs();
-          return;
-        }
-        esconderErro(msgErro);
+async function avancarStatus(codigo, novoStatus, btn) {
+  if (requisicaoEmAndamento) return;
+  requisicaoEmAndamento = true;
+  if (btn) btn.disabled = true;
+  try {
+    const resp = await requisicaoAutenticada(`remessas/${codigo}/status`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: novoStatus }),
+    });
+    if (resp.status === 401) {
+      pararPolling();
+      sessionStorage.removeItem(TOKEN_KEY);
+      mostrarTelaLogin();
+      return;
+    }
+    if (resp.status === 409) {
+      const erro = await resp.json();
+      if (erro.codigo === "TRANSICAO_INVALIDA") {
+        limparMensagens();
+        mostrarErro(msgErro, "A remessa já foi atualizada. Lista recarregada.");
         await carregarRemessas();
         await carregarLogs();
-        mostrarSucesso("Status atualizado.");
-      } catch (erro) {
-        mostrarErro(msgErro, erro.message);
+        return;
       }
-    });
-  });
+      limparMensagens();
+      mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao avançar status"}`);
+      await carregarRemessas();
+      await carregarLogs();
+      return;
+    }
+    if (!resp.ok) {
+      const erro = await resp.json();
+      limparMensagens();
+      mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao avançar status"}`);
+      await carregarRemessas();
+      await carregarLogs();
+      return;
+    }
+    limparMensagens();
+    esconderErro(msgErro);
+    await carregarRemessas();
+    await carregarLogs();
+    mostrarSucesso("Status atualizado.");
+  } catch (erro) {
+    limparMensagens();
+    mostrarErro(msgErro, erro.message);
+  } finally {
+    requisicaoEmAndamento = false;
+    if (btn) btn.disabled = false;
+  }
+}
 
-  document.querySelectorAll(".btn-entregar").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const codigo = btn.dataset.codigo;
+async function finalizarEntrega(codigo, recebidoPor) {
+  if (requisicaoEmAndamento) return;
+  requisicaoEmAndamento = true;
+  const btnConfirmar = document.getElementById("btnConfirmarEntrega");
+  const inputRecebidoPor = document.getElementById("inputRecebidoPor");
+  if (btnConfirmar) btnConfirmar.disabled = true;
+  if (inputRecebidoPor) inputRecebidoPor.disabled = true;
+  try {
+    const resp = await requisicaoAutenticada(`remessas/${codigo}/entregar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recebido_por: recebidoPor }),
+    });
+    if (resp.status === 401) {
+      pararPolling();
+      sessionStorage.removeItem(TOKEN_KEY);
+      mostrarTelaLogin();
+      return;
+    }
+    if (resp.status === 409) {
+      const erro = await resp.json();
+      if (erro.codigo === "TRANSICAO_INVALIDA") {
+        limparMensagens();
+        mostrarErro(msgErro, "A remessa já foi atualizada. Lista recarregada.");
+        await carregarRemessas();
+        await carregarLogs();
+        return;
+      }
+      limparMensagens();
+      mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao entregar"}`);
+      await carregarRemessas();
+      await carregarLogs();
+      return;
+    }
+    if (!resp.ok) {
+      const erro = await resp.json();
+      limparMensagens();
+      mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao entregar"}`);
+      await carregarRemessas();
+      await carregarLogs();
+      return;
+    }
+    const modal = bootstrap.Modal.getInstance(document.getElementById("modalEntrega"));
+    modal.hide();
+    limparMensagens();
+    esconderErro(msgErro);
+    await carregarRemessas();
+    await carregarLogs();
+    mostrarSucesso("Entrega realizada.");
+  } catch (erro) {
+    limparMensagens();
+    mostrarErro(msgErro, erro.message);
+  } finally {
+    requisicaoEmAndamento = false;
+    if (btnConfirmar) btnConfirmar.disabled = false;
+    if (inputRecebidoPor) inputRecebidoPor.disabled = false;
+  }
+}
+
+function registrarListeners() {
+  const tbodyRemessas = document.getElementById("tbodyRemessas");
+  tbodyRemessas.addEventListener("click", (evento) => {
+    const btnAvancar = evento.target.closest(".btn-avancar");
+    if (btnAvancar) {
+      const codigo = btnAvancar.dataset.codigo;
+      const novoStatus = btnAvancar.dataset.status;
+      avancarStatus(codigo, novoStatus, btnAvancar);
+      return;
+    }
+    const btnEntregar = evento.target.closest(".btn-entregar");
+    if (btnEntregar) {
+      const codigo = btnEntregar.dataset.codigo;
+      codigoEntregaModal = codigo;
       document.getElementById("inputCodigoEntrega").value = codigo;
       document.getElementById("inputRecebidoPor").value = "";
       const modal = new bootstrap.Modal(document.getElementById("modalEntrega"));
       modal.show();
-    });
+      return;
+    }
   });
 
   document.getElementById("btnConfirmarEntrega").addEventListener("click", async () => {
-    const codigo = document.getElementById("inputCodigoEntrega").value;
+    const codigo = codigoEntregaModal || document.getElementById("inputCodigoEntrega").value;
     const recebidoPor = document.getElementById("inputRecebidoPor").value || undefined;
-    try {
-      const resp = await requisicaoAutenticada(`remessas/${codigo}/entregar`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recebido_por: recebidoPor }),
-      });
-      if (resp.status === 401) {
-        sessionStorage.removeItem(TOKEN_KEY);
-        mostrarTelaLogin();
-        return;
-      }
-      if (!resp.ok) {
-        const erro = await resp.json();
-        mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao entregar"}`);
-        await carregarRemessas();
-        await carregarLogs();
-        return;
-      }
-      const modal = bootstrap.Modal.getInstance(document.getElementById("modalEntrega"));
-      modal.hide();
-      esconderErro(msgErro);
-      await carregarRemessas();
-      await carregarLogs();
-      mostrarSucesso("Entrega realizada.");
-    } catch (erro) {
-      mostrarErro(msgErro, erro.message);
-    }
+    await finalizarEntrega(codigo, recebidoPor);
   });
+}
+
+async function reenviarEvento(id, btn) {
+  if (requisicaoEmAndamento) return;
+  requisicaoEmAndamento = true;
+  if (btn) btn.disabled = true;
+  try {
+    const resp = await requisicaoAutenticada(`logs-webhook/${id}/reenviar`, {
+      method: "POST",
+    });
+    if (resp.status === 401) {
+      pararPolling();
+      sessionStorage.removeItem(TOKEN_KEY);
+      mostrarTelaLogin();
+      return;
+    }
+    if (!resp.ok) {
+      const erro = await resp.json();
+      limparMensagens();
+      mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao reenviar"}`);
+      return;
+    }
+    limparMensagens();
+    esconderErro(msgErro);
+    mostrarSucesso("Evento reenviado com sucesso.");
+    await carregarLogs();
+  } catch (erro) {
+    limparMensagens();
+    mostrarErro(msgErro, erro.message);
+  } finally {
+    requisicaoEmAndamento = false;
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function carregarLogs() {
   const resposta = await requisicaoAutenticada("logs-webhook");
   if (resposta.status === 401) {
+    pararPolling();
     sessionStorage.removeItem(TOKEN_KEY);
     mostrarTelaLogin();
     return;
@@ -272,39 +390,48 @@ async function carregarLogs() {
     `;
     tbody.appendChild(linha);
   }
+}
 
-  document.querySelectorAll(".btn-reenviar").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.dataset.id;
-      try {
-        const resp = await requisicaoAutenticada(`logs-webhook/${id}/reenviar`, {
-          method: "POST",
-        });
-        if (resp.status === 401) {
-          sessionStorage.removeItem(TOKEN_KEY);
-          mostrarTelaLogin();
-          return;
-        }
-        if (!resp.ok) {
-          const erro = await resp.json();
-          mostrarErro(msgErro, `Erro: ${erro.detalhe || "falha ao reenviar"}`);
-          return;
-        }
-        esconderErro(msgErro);
-        mostrarSucesso("Evento reenviado com sucesso.");
-        setTimeout(() => esconderErro(msgSucesso), 3000);
-        await carregarLogs();
-      } catch (erro) {
-        mostrarErro(msgErro, erro.message);
-      }
-    });
+function registrarListenersLogs() {
+  const tbodyLogs = document.getElementById("tbodyLogs");
+  tbodyLogs.addEventListener("click", (evento) => {
+    const btnReenviar = evento.target.closest(".btn-reenviar");
+    if (btnReenviar) {
+      const id = btnReenviar.dataset.id;
+      reenviarEvento(id, btnReenviar);
+      return;
+    }
   });
 }
 
 async function atualizarDados() {
-  await carregarRemessas();
-  await carregarLogs();
-  marcarAtualizada();
+  if (promisePolling) return promisePolling;
+  promisePolling = (async () => {
+    await carregarRemessas();
+    await carregarLogs();
+    marcarAtualizada();
+  })();
+  try {
+    await promisePolling;
+  } finally {
+    promisePolling = null;
+  }
+}
+
+function iniciarPolling() {
+  pararPolling();
+  intervaloPolling = setInterval(() => {
+    atualizarDados().catch(() => {
+      // evita que um erro de rede derrube o polling automático
+    });
+  }, 3000);
+}
+
+function pararPolling() {
+  if (intervaloPolling) {
+    clearInterval(intervaloPolling);
+    intervaloPolling = null;
+  }
 }
 
 formLogin.addEventListener("submit", async (evento) => {
@@ -316,11 +443,7 @@ formLogin.addEventListener("submit", async (evento) => {
     await login(email, senha);
     mostrarTelaPrincipal();
     await atualizarDados();
-    intervaloPolling = setInterval(() => {
-      atualizarDados().catch(() => {
-        // evita que um erro de rede derrube o polling automático
-      });
-    }, 3000);
+    iniciarPolling();
   } catch (erro) {
     mostrarErro(msgErroLogin, erro.message);
   }
@@ -328,10 +451,7 @@ formLogin.addEventListener("submit", async (evento) => {
 
 btnSair.addEventListener("click", () => {
   sessionStorage.removeItem(TOKEN_KEY);
-  if (intervaloPolling) {
-    clearInterval(intervaloPolling);
-    intervaloPolling = null;
-  }
+  pararPolling();
   formLogin.reset();
   mostrarTelaLogin();
 });
@@ -353,15 +473,13 @@ btnAtualizar.addEventListener("click", async () => {
 // Inicializacao
 if (estaLogado()) {
   mostrarTelaPrincipal();
+  registrarListeners();
+  registrarListenersLogs();
   atualizarDados().catch(() => {
     sessionStorage.removeItem(TOKEN_KEY);
     mostrarTelaLogin();
   });
-  intervaloPolling = setInterval(() => {
-    atualizarDados().catch(() => {
-      // evita que um erro de rede derrube o polling automático
-    });
-  }, 3000);
+  iniciarPolling();
 } else {
   mostrarTelaLogin();
 }
