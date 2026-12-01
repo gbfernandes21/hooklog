@@ -120,3 +120,7 @@ body {
 .tabela-encomendas {
   background-color: #fff;
 }
+
+#telaPrincipal {
+  padding-top: 50px;
+}
