@@ -114,6 +114,20 @@ body {
   z-index: 1;
 }
 
+.conteudo-passo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.momento-passo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
 .passo-status::after {
   content: '';
   position: absolute;
@@ -131,6 +145,7 @@ body {
 
 .bolinha-status {
   position: relative;
+  flex-shrink: 0;
   width: 1.3rem;
   height: 1.3rem;
   border-radius: 50%;
@@ -152,6 +167,7 @@ body {
   color: #2C2C2A;
   text-align: center;
   max-width: 150px;
+  overflow-wrap: break-word;
 }
 
 .rotulo-passo.ativo {
@@ -245,4 +261,52 @@ body {
   text-align: center;
   padding: 3rem 1rem;
   color: #666;
+}
+
+@media (max-width: 575.98px) {
+  .barra-status {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .passo-status {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    padding-bottom: 1.25rem;
+  }
+
+  .passo-status:last-child {
+    padding-bottom: 0;
+  }
+
+  .passo-status::after {
+    top: 1rem;
+    bottom: 0;
+    left: calc(0.65rem - 1px);
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .conteudo-passo {
+    align-items: flex-start;
+  }
+
+  .rotulo-passo {
+    max-width: none;
+    text-align: left;
+  }
+
+  .momento-passo {
+    justify-content: flex-start;
+  }
+
+  .data-passo,
+  .hora-passo {
+    text-align: left;
+  }
 }

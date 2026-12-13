@@ -42,10 +42,10 @@ export default function PaginaAdmin(): JSX.Element {
 
   return (
     <Container className="mt-4 mb-5">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">Todas as encomendas (ADMIN)</h1>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 className="h3 mb-0 text-break">Todas as encomendas (ADMIN)</h1>
         <select
-          className="form-select form-select-sm w-auto"
+          className="form-select form-select-sm w-auto flex-shrink-0"
           value={grupoFiltro ?? ''}
           onChange={(evento) =>
             setGrupoFiltro(evento.target.value === '' ? null : evento.target.value)

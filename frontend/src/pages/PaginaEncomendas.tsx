@@ -145,9 +145,9 @@ export default function PaginaEncomendas(): JSX.Element {
 
   return (
     <Container className="mt-4 mb-5">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">Minhas encomendas</h1>
-        <Button variant="primary" onClick={abrirCriacao}>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 className="h3 mb-0 text-break">Minhas encomendas</h1>
+        <Button variant="primary" className="flex-shrink-0" onClick={abrirCriacao}>
           Nova encomenda
         </Button>
       </div>

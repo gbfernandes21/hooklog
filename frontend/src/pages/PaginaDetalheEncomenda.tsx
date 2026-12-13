@@ -85,24 +85,24 @@ export default function PaginaDetalheEncomenda(): JSX.Element {
 
   return (
     <Container className="mt-4 mb-5">
-      <div className="d-flex justify-content-between align-items-start mb-3">
-        <div>
+      <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div className="text-break">
           <h1 className="h3 mb-0">Detalhe da encomenda</h1>
           <p className="text-muted mb-0">
             Código de rastreio: <strong>{encomenda.codigo_rastreio}</strong>
           </p>
         </div>
-        <Link to={ehAdmin ? '/admin' : '/encomendas'}>
+        <Link to={ehAdmin ? '/admin' : '/encomendas'} className="flex-shrink-0">
           <Button variant="secondary">Voltar</Button>
         </Link>
       </div>
 
       <Card>
         <Card.Body>
-          <Table className="table-borderless align-middle">
+          <Table responsive className="table-borderless align-middle text-break">
             <tbody>
               <tr>
-                <td className="fw-bold" style={{ width: '30%' }}>
+                <td className="fw-bold text-nowrap" style={{ width: '30%' }}>
                   Status
                 </td>
                 <td>
@@ -110,40 +110,40 @@ export default function PaginaDetalheEncomenda(): JSX.Element {
                 </td>
               </tr>
               <tr>
-                <td className="fw-bold">Descrição</td>
+                <td className="fw-bold text-nowrap">Descrição</td>
                 <td>{encomenda.descricao}</td>
               </tr>
               <tr>
-                <td className="fw-bold">Vendedor</td>
+                <td className="fw-bold text-nowrap">Vendedor</td>
                 <td>{encomenda.vendedor}</td>
               </tr>
               <tr>
-                <td className="fw-bold">Grupo</td>
+                <td className="fw-bold text-nowrap">Grupo</td>
                 <td>{encomenda.grupo}</td>
               </tr>
               <tr>
-                <td className="fw-bold">Criado em</td>
+                <td className="fw-bold text-nowrap">Criado em</td>
                 <td>{formatarDataHoraBrasilia(encomenda.criado_em)}</td>
               </tr>
               <tr>
-                <td className="fw-bold">Atualizado em</td>
+                <td className="fw-bold text-nowrap">Atualizado em</td>
                 <td>{formatarDataHoraBrasilia(encomenda.atualizado_em)}</td>
               </tr>
               {encomenda.entregue_em && (
                 <tr>
-                  <td className="fw-bold">Entregue em</td>
+                  <td className="fw-bold text-nowrap">Entregue em</td>
                   <td>{formatarDataHoraBrasilia(encomenda.entregue_em)}</td>
                 </tr>
               )}
               {encomenda.recebido_por && (
                 <tr>
-                  <td className="fw-bold">Recebido por</td>
+                  <td className="fw-bold text-nowrap">Recebido por</td>
                   <td>{encomenda.recebido_por}</td>
                 </tr>
               )}
               {mostrarUsuario && (
                 <tr>
-                  <td className="fw-bold">Usuário</td>
+                  <td className="fw-bold text-nowrap">Usuário</td>
                   <td>
                     {(encomenda as { usuario_email: string }).usuario_email}
                   </td>
@@ -166,23 +166,25 @@ export default function PaginaDetalheEncomenda(): JSX.Element {
                   className={`bolinha-status ${passo.ativo ? 'ativo' : 'pendente'}`}
                   aria-label={passo.rotulo}
                 />
-                <span
-                  className={`rotulo-passo ${
-                    passo.ativo ? 'ativo' : 'pendente'
-                  }`}
-                >
-                  {passo.rotulo}
-                </span>
-                {passo.ativo && passo.ocorridoEm && (
-                  <>
-                    <span className="data-passo ativo">
-                      {formatarDataBrasilia(passo.ocorridoEm)}
-                    </span>{' '}
-                    <span className="hora-passo ativo">
-                      {formatarHoraBrasilia(passo.ocorridoEm)}
+                <div className="conteudo-passo">
+                  <span
+                    className={`rotulo-passo ${
+                      passo.ativo ? 'ativo' : 'pendente'
+                    }`}
+                  >
+                    {passo.rotulo}
+                  </span>
+                  {passo.ativo && passo.ocorridoEm && (
+                    <span className="momento-passo">
+                      <span className="data-passo ativo">
+                        {formatarDataBrasilia(passo.ocorridoEm)}
+                      </span>
+                      <span className="hora-passo ativo">
+                        {formatarHoraBrasilia(passo.ocorridoEm)}
+                      </span>
                     </span>
-                  </>
-                )}
+                  )}
+                </div>
               </div>
             ))}
           </div>
