@@ -248,7 +248,6 @@ Este projeto está alinhado aos conteúdos da disciplina de Sistemas Distribuíd
 aplicação prática dos seguintes conceitos:
 
 - Comunicação assíncrona entre processos distribuídos (webhooks entre serviços).
-- Arquitetura orientada a eventos, com fila persistida em banco e *transactional outbox*.
 - Processamento concorrente e paralelo com corrotinas (`async def`, `asyncio.gather`, `Semaphore`).
 - Tolerância a falhas: retry com backoff exponencial, registro pendente e idempotência.
 - Consistência eventual entre serviços com bancos separados.
