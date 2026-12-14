@@ -30,8 +30,7 @@ responsiva mesmo sob carga.
 
 ## Arquitetura do Sistema
 
-O sistema combina uma **arquitetura em camadas** dentro de cada serviço com uma **arquitetura
-distribuída e orientada a eventos** entre os dois serviços.
+O sistema combina uma **arquitetura em camadas** na organização interna de cada serviço com uma **arquitetura de microsserviços orientada a eventos** na estrutura e comunicação entre eles.
 
 **Arquitetura em camadas (interna a cada serviço).** Cada serviço FastAPI é organizado em quatro
 camadas, com dependência unidirecional:
